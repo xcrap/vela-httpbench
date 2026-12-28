@@ -1,19 +1,10 @@
 import http
-
-// Count Unicode scalar values in NUL-free UTF-8. A continuation byte never
-// starts a new scalar value, including in a four-byte character.
-fn countScalars(data: string) -> u64 {
-    total = 0
-    for byte in data {
-        if (byte & 192) != 128 { total = total + 1 }
-    }
-    return total
-}
+import counter
 
 fn main() {
     url = arg(1)
     if url == "" || arg(2) != "" { fail("usage: httpbench URL") }
     data = http.get(url)?
     print("bytes " + text(data.len))
-    print("codepoints " + text(countScalars(data)))
+    print("codepoints " + text(counter.count(data)))
 }

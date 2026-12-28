@@ -1,0 +1,9 @@
+// Count Unicode scalar values in NUL-free UTF-8. A continuation byte never
+// starts a new scalar value, including in a four-byte character.
+fn count(data: string) -> u64 {
+    total = 0
+    for byte in data {
+        if (byte & 192) != 128 { total = total + 1 }
+    }
+    return total
+}

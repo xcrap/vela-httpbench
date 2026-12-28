@@ -121,14 +121,14 @@ def run(*args, **kwargs):
     subprocess.run(args, check=True, stdout=subprocess.DEVNULL, **kwargs)
 
 
-def transport(work):
-    # Compile the same libcurl transport as the Vela launcher, once outside
-    # per-app build time. The native harness calls two assembly symbols.
-    asm = work / "strings.s"
-    asm.write_text(".globl _vx_retain, _vx_release\n" + (apps.COMPILER / "runtime.s").read_text())
-    run("clang", "-c", asm, "-o", work / "strings.o")
-    run("clang", *apps.C_FLAGS, "-I", apps.COMPILER, "-DVX_web",
-        "-c", apps.COMPILER / "core.c", "-o", work / "http.o")
+def transport(work, source):
+    # Build exactly the same Vela client for the three external counters.
+    # Only the sibling counter module changes in the temporary project.
+    shutil.copyfile(source / "main.vel", work / "main.vel")
+    (work / "counter.vel").write_text("extern fn count(data: string) -> u64\n")
+    asm = work / "client.s"
+    run(ROOT / "vela", "asm", work / "main.vel", "-o", asm, cwd=ROOT)
+    run("clang", "-c", asm, "-o", work / "client.o")
 
 
 def build(language, work, source):
@@ -155,7 +155,7 @@ def build(language, work, source):
         lib = [work / "rust.a"]
         run("rustc", *apps.RUST_FLAGS, "--crate-type=staticlib", source / "main.rs", "-o", lib[0])
     run("clang", *C_FLAGS, "-I", apps.COMPILER, "-I", work, "-D" + language.upper() + "_CLIENT",
-        source / "main.c", *lib, work / "strings.o", work / "http.o", "-lcurl", "-o", exe)
+        work / "client.o", source / "main.c", *lib, "-o", exe)
     return exe, {"build_wall_ns": time.perf_counter_ns() - start, "executable_bytes": exe.stat().st_size}
 
 
@@ -196,9 +196,10 @@ def environment(source):
         return subprocess.check_output(args, cwd=ROOT, text=True).splitlines()[0]
 
     sources = [ROOT / "vela", HERE.parent / "bench.py", ROOT / "bench/run.py", HERE / "bench.py"]
-    for pattern in ("main.*", "blood/*.blood"):
+    for pattern in ("main.*", "counter.vel", "blood/*.blood"):
         sources.extend(source.glob(pattern))
     sources.extend(apps.package_sources())
+    sources.extend((ROOT / "packages/vela-http/pure").glob("*.vel"))
     return {
         "os": platform.platform(), "architecture": platform.machine(),
         "cpu": version("sysctl", "-n", "machdep.cpu.brand_string"),
@@ -236,7 +237,7 @@ def main():
     with tempfile.TemporaryDirectory(prefix="vela-http-") as directory:
         work = Path(directory)
         if not args.vela_only:
-            transport(work)
+            transport(work, source)
         binaries, builds = {}, {}
         for lang in langs:
             binaries[lang], builds[lang] = build(lang, work, source)

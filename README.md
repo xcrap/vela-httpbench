@@ -18,15 +18,17 @@ Blood and Apple Clang toolchains. PHP CLI needs cURL and mbstring.
 
 ## GET comparison
 
-The Vela executable uses `http.get` and counts the response in
-[Vela](main.vel). To keep the transport and UTF-8 validation identical,
-the [C harness](main.c) links the same libcurl-based Vela runtime and
-invokes the [Blood](blood/main.blood), [Rust](main.rs) or C counter.
-The Blood and Rust implementations are optimized static libraries. Only the
-counter varies among these three native harnesses. The [PHP client](main.php)
-uses PHP's cURL extension, `mb_check_encoding` and `mb_strlen`. This measures a
-complete process and a loopback transfer with different counting code.
-It cannot establish which language has the fastest HTTP stack.
+The [client](main.vel) uses `http.get` and passes the validated response to
+the [Vela scalar counter](counter.vel). For the three other compiled counters,
+the runner copies the same client into a temporary project and substitutes a
+single external function for the counter module. It runs `./vela asm` once
+and links the resulting client object to each counter. The [C adapter](main.c)
+borrows the string as a byte slice for C, [Blood](blood/main.blood) or
+[Rust](main.rs). The Blood and Rust counters are optimized static libraries.
+The [PHP client](main.php) uses PHP's cURL extension, `mb_check_encoding` and
+`mb_strlen`. Each measurement includes the complete process and a loopback
+transfer. The compiled clients share Vela's HTTP implementation, so these
+results cannot rank independent HTTP stacks.
 
 Before timing, each client must accept empty, ASCII, multibyte and full-size
 text responses and reject missing arguments, missing pages, malformed UTF-8
@@ -51,10 +53,10 @@ checks the method, exact body bytes, content type, length and custom header.
 Each client reports the status, batch ID, byte count and line count.
 An unterminated final line counts once. The empty body has zero lines.
 
-The [C harness](structured/main.c) uses the same native request queue,
-wait and response accessors as Vela, then invokes the C,
-[Blood](structured/blood/main.blood) or [Rust](structured/main.rs) line
-counter. The [PHP client](structured/main.php) uses cURL and mbstring.
+The runner uses the same module substitution for PATCH. Only the
+[Vela line counter](structured/counter.vel) changes. The [C adapter](structured/main.c)
+invokes the C, [Blood](structured/blood/main.blood) or [Rust](structured/main.rs)
+line counter. The [PHP client](structured/main.php) uses cURL and mbstring.
 Preflight includes HTTP 422 with a readable error body, malformed data,
 an absent response header and mixed-case field names. Python calculates
 the expected output from the fixture and checks every invocation. Each
@@ -69,13 +71,13 @@ python3 apps/vela-httpbench/handlers/bench.py --check
 
 This correctness check sends ten PATCH fixtures over each of HTTP/1.1,
 HTTP/2 and HTTP/3 to the same [Vela server](handlers/main.vel) built with
-four line counters. The [Vela counter](handlers/counter.vel) and
-[C adapter](handlers/adapter.c) use the same definition of a line as
-the structured workload above. The adapter also runs its Blood and Rust
-counters. Python independently checks all 120 responses, including invalid
-text, status, negotiated protocol and exact output. This needs Cargo,
-OpenSSL and a curl build with HTTP/2 and HTTP/3. It uses temporary local
-certificates and records no timings.
+four line counters. The [Vela counter](handlers/counter.vel) uses the same
+definition of a line as the structured workload. The other three builds
+reuse its [C adapter](structured/main.c) and counter sources. Python
+independently checks all 120 responses, including invalid text, status,
+negotiated protocol and exact output. In addition to the compiler toolchains,
+this needs OpenSSL and a curl build with HTTP/2 and HTTP/3. It uses temporary
+local certificates and records no timings.
 
 ## Measurement
 
@@ -83,9 +85,11 @@ The [app runner](../bench.py) balances the five invocation positions and the
 immediately preceding language over 30 rounds. Every measurement includes
 process startup and one HTTP request. The report records median child CPU, elapsed
 time, peak RSS, native executable size and a separate build duration.
-Server cost is excluded from child CPU. Building the shared transport and
-the Vela compiler is outside per-app build time. PHP uses its installed
-interpreter, so PHP has a source size and no executable build timing.
+Server cost is excluded from child CPU. The Vela build includes the client
+and its counter. For C, Blood and Rust, the shared client object is built
+once before the per-app build clock starts. Those durations cover the
+counter, adapter and final link. PHP uses its installed interpreter, so
+PHP has a source size and no executable build timing.
 
 The Vela compiler can handle a read-only byte loop with a single conditional
 increment in NEON blocks of 16 bytes. This applies to equality or inequality

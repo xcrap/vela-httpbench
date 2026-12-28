@@ -11,7 +11,6 @@ import tempfile
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 SOURCE = HERE.parent / "structured"
-TRANSPORT = ROOT / ".build/http-transport/release/libvela_http_transport.a"
 sys.path.insert(0, str(ROOT / "apps"))
 import bench as apps  # noqa: E402
 
@@ -31,7 +30,6 @@ def run(*args, **kwargs):
 
 
 def build(work):
-    # The regular Vela build also refreshes the pinned native transport.
     run(ROOT / "vela", "build", HERE / "main.vel", "-o", work / "vela")
     shutil.copyfile(HERE / "main.vel", work / "main.vel")
     (work / "counter.vel").write_text("extern fn count(data: string) -> u64\n")
@@ -43,15 +41,12 @@ def build(work):
     run("blood", "build", "httpbench", *apps.BLOOD_FLAGS, "--emit", "staticlib", "-o", blood,
         "--emit-header", work / "httpbench.h", cwd=work / "package",
         env={**os.environ, "BLOOD_CPU": "native"})
-    # The transport already contains the Rust runtime. Only link the counter
-    # object so there is a single copy of that runtime in the server.
     rust = work / "rust.o"
     run("rustc", *apps.RUST_FLAGS, "--crate-type=lib", "--emit=obj", SOURCE / "main.rs", "-o", rust)
     for lang, objects in (("blood", [blood]), ("rust", [rust]), ("c", [])):
         run("clang", *apps.C_FLAGS,
             "-I", apps.COMPILER, "-I", work, "-D" + lang.upper() + "_CLIENT",
-            asm, HERE / "adapter.c", *objects, TRANSPORT, "-framework", "Security",
-            "-framework", "CoreFoundation", "-Wl,-dead_strip", "-o", work / lang)
+            asm, SOURCE / "main.c", *objects, "-Wl,-dead_strip", "-o", work / lang)
 
 
 def expected(data):
