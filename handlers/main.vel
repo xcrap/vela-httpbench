@@ -1,0 +1,23 @@
+import http
+import scan
+import counter
+
+fn inspect(req: string) -> Result {
+    fields = http.addHeader("", "X-Protocol", http.protocol(req)?)?
+    if http.method(req)? != "PATCH" || http.target(req)? != "/lines?unit=LF" {
+        return http.respond(req, 400, fields, "wrong request")
+    }
+    input = http.body(req)
+    if !input.ok { return http.respond(req, 422, fields, "invalid text") }
+    data = input.value
+    report = "bytes " + text(data.len) + "\nlines " + text(counter.count(data)) + "\n"
+    return http.respond(req, 200, fields, report)
+}
+
+fn main() {
+    // Use the same arguments and port file as the protocol integration tests.
+    server = http.listenTls("", 0, arg(4), arg(5))?
+    limit = scan.integer(arg(3), 0)
+    writeFile(arg(1), http.port(server)?)?
+    http.run(server, 4, u64(limit.value), inspect)?
+}

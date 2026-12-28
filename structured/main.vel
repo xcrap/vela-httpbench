@@ -1,0 +1,22 @@
+import http
+
+fn main() {
+    url = arg(1)
+    if url == "" || arg(2) != "" { fail("usage: httpbench URL") }
+    q = http.request("PATCH", url)
+    q.headers = "X-Report: lines"
+    q.kind = "json"
+    q.body = "{\"island\":\"São Miguel\"}"
+    reply = http.response(http.send(q)?)
+    batch = http.findHeader(reply.headers, "X-Batch")?
+    data = reply.body
+    lines = 0
+    for byte in data {
+        if byte == '\n' { lines = lines + 1 }
+    }
+    if data.len != 0 && data[data.len - 1] != '\n' { lines = lines + 1 }
+    print("status " + text(reply.status))
+    print("batch " + batch)
+    print("bytes " + text(data.len))
+    print("lines " + text(lines))
+}

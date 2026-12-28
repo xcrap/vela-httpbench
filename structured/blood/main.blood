@@ -1,0 +1,12 @@
+namespace httpbench
+
+@export("count_lines")
+@overflow(wrap)
+pub fn count_lines(data: [u8]) -> u64 {
+    let count: u64 = 0
+    for i in 0..data.len() {
+        if data[i] == 10 { count = count + 1 }
+    }
+    if data.len() != 0 && data[data.len() - 1] != 10 { count = count + 1 }
+    count
+}

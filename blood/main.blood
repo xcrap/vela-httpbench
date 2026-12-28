@@ -1,0 +1,11 @@
+namespace httpbench
+
+@export("count_scalars")
+@overflow(wrap)
+pub fn count_scalars(data: [u8]) -> u64 {
+    let count: u64 = 0
+    for i in 0..data.len() {
+        if (data[i] & 192) != 128 { count = count + 1 }
+    }
+    count
+}
