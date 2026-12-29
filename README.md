@@ -1,5 +1,17 @@
 # HTTP text inspector
 
+## Workspace checkout
+
+This repository is pinned at `apps/vela-httpbench` in the [Vela workspace](https://github.com/xcrap/vela). Build and test from the workspace root so the compiler and shared fixtures match.
+
+```sh
+git clone --recurse-submodules https://github.com/xcrap/vela.git
+cd vela
+git -C apps/vela-httpbench switch -c my-change
+```
+
+For an existing workspace, run `git submodule update --init --recursive` before starting work. Commit changes inside this repository first, then update the workspace pin when the integration tests pass.
+
 Fetch a UTF-8 document and count its bytes and Unicode scalar values. The
 counter treats each non-continuation byte as the start of one scalar value.
 A single visible grapheme can contain multiple scalar values.
@@ -10,7 +22,7 @@ python3 apps/vela-httpbench/bench.py --check
 python3 apps/vela-httpbench/bench.py --json .build/http-candidate.json --strict
 ```
 
-The first command expects a local page, such as the [preview example](../../packages/vela-http/README.md).
+The first command expects a local page, such as the [preview example](https://github.com/xcrap/vela-http/blob/main/README.md).
 The benchmark starts and stops its own IPv4 loopback server and contacts no
 external hosts. Run from the repository root with the usual Vela, Rust,
 Blood and Apple Clang toolchains. PHP CLI needs cURL and mbstring.
@@ -81,7 +93,7 @@ local certificates and records no timings.
 
 ## Measurement
 
-The [app runner](../bench.py) balances the five invocation positions and the
+The [app runner](https://github.com/xcrap/vela/blob/main/apps/bench.py) balances the five invocation positions and the
 immediately preceding language over 30 rounds. Every measurement includes
 process startup and one HTTP request. The report records median child CPU, elapsed
 time, peak RSS, native executable size and a separate build duration.
