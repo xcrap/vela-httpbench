@@ -113,3 +113,7 @@ Blood and Rust, with a paired two-sided sign test at 0.05 divided by the four
 comparisons. C and PHP also receive verdicts. Inconclusive or losing results
 against Blood or Rust exit with status 2 in strict mode. The report includes
 raw measurements, toolchains and source fingerprints.
+
+## License
+
+Vela HTTP Bench is available under the [MIT License](LICENSE).
